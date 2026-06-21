@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .calculator {
+            background: #1a1a2e;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            width: 320px;
+        }
+        .display {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .display .expression {
+            color: #8892b0;
+            font-size: 16px;
+            min-height: 24px;
+            margin-bottom: 8px;
+        }
+        .display .result {
+            color: #ffffff;
+            font-size: 36px;
+            font-weight: bold;
+        }
+        .display .error {
+            color: #ff6b6b;
+            font-size: 24px;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .btn {
+            padding: 18px;
+            font-size: 20px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.2);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-number {
+            background: #2d2d44;
+            color: #e0e0e0;
+        }
+        .btn-number:hover {
+            background: #3d3d54;
+        }
+        .btn-operator {
+            background: #4a2c6d;
+            color: #b388ff;
+        }
+        .btn-operator:hover {
+            background: #5a3c7d;
+        }
+        .btn-equals {
+            background: #7c4dff;
+            color: white;
+            grid-column: span 1;
+        }
+        .btn-equals:hover {
+            background: #9c6dff;
+        }
+        .btn-clear {
+            background: #6b2c2c;
+            color: #ff6b6b;
+        }
+        .btn-clear:hover {
+            background: #8b3c3c;
+        }
+        .btn-backspace {
+            background: #2d2d44;
+            color: #e0e0e0;
+        }
+        .btn-backspace:hover {
+            background: #3d3d54;
+        }
+        .btn-zero {
+            grid-column: span 2;
+        }
+        .btn-decimal {
+            background: #2d2d44;
+            color: #e0e0e0;
+        }
+        .btn-decimal:hover {
+            background: #3d3d54;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #8892b0;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="btn btn-clear" onclick="clearAll()">AC</button>
+            <button class="btn btn-backspace" onclick="backspace()">⌫</button>
+            <button class="btn btn-operator" onclick="appendOperator('%')">%</button>
+            <button class="btn btn-operator" onclick="appendOperator('÷')">÷</button>
+
+            <button class="btn btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn btn-operator" onclick="appendOperator('×')">×</button>
+
+            <button class="btn btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn btn-operator" onclick="appendOperator('-')">−</button>
+
+            <button class="btn btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn btn-operator" onclick="appendOperator('+')">+</button>
+
+            <button class="btn btn-number btn-zero" onclick="appendNumber('0')">0</button>
+            <button class="btn btn-decimal" onclick="appendDecimal()">.</button>
+            <button class="btn btn-equals" onclick="calculate()">=</button>
+        </div>
+        <div class="footer">Simple Calculator</div>
+    </div>
+
+    <script>
+        let expression = '';
+        let result = '0';
+        let justCalculated = false;
+
+        function updateDisplay() {
+            document.getElementById('expression').textContent = expression;
+            document.getElementById('result').textContent = result;
+        }
+
+        function appendNumber(num) {
+            if (justCalculated) {
+                expression = '';
+                result = '0';
+                justCalculated = false;
+            }
+            // 检查表达式最后一个数字是否已经是0开头且没有小数点（防止多个前导0）
+            const parts = expression.split(/[\+\-\×\÷\%]/);
+            const lastPart = parts[parts.length - 1];
+            if (lastPart === '0' && num === '0') return;
+            if (lastPart === '0' && num !== '0' && !isNaN(num)) {
+                // 替换前导0
+                expression = expression.slice(0, -1) + num;
+            } else {
+                expression += num;
+            }
+            result = expression || '0';
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (!expression && op === '-') {
+                expression = '-';
+                updateDisplay();
+                return;
+            }
+            if (!expression) return;
+            // 替换最后一个运算符
+            const lastChar = expression.slice(-1);
+            if (['+', '-', '×', '÷', '%'].includes(lastChar)) {
+                expression = expression.slice(0, -1) + op;
+            } else {
+                expression += op;
+            }
+            justCalculated = false;
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (justCalculated) {
+                expression = '0.';
+                result = '0.';
+                justCalculated = false;
+                updateDisplay();
+                return;
+            }
+            const parts = expression.split(/[\+\-\×\÷\%]/);
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.includes('.')) return;
+            expression += lastPart === '' ? '0.' : '.';
+            result = expression;
+            updateDisplay();
+        }
+
+        function backspace() {
+            expression = expression.slice(0, -1);
+            result = expression || '0';
+            justCalculated = false;
+            updateDisplay();
+        }
+
+        function clearAll() {
+            expression = '';
+            result = '0';
+            justCalculated = false;
+            updateDisplay();
+        }
+
+        function calculate() {
+            if (!expression) return;
+            try {
+                let exp = expression;
+                // 替换显示符号为JS运算符
+                exp = exp.replace(/×/g, '*');
+                exp = exp.replace(/÷/g, '/');
+                // 安全计算
+                const sanitized = exp.replace(/[^0-9+\-*/\%.]/g, '');
+                if (!sanitized) throw new Error('无效表达式');
+
+                const calculated = Function('"use strict"; return (' + sanitized + ')')();
+
+                if (!isFinite(calculated)) {
+                    result = '错误';
+                    updateDisplay();
+                    return;
+                }
+
+                // 格式化结果
+                const resultStr = Number.isInteger(calculated)
+                    ? calculated.toString()
+                    : parseFloat(calculated.toFixed(10)).toString();
+
+                result = resultStr;
+                expression = expression + ' =';
+                justCalculated = true;
+                updateDisplay();
+            } catch (e) {
+                result = '错误';
+                updateDisplay();
+            }
+        }
+
+        // 键盘支持
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                appendNumber(e.key);
+            } else if (['+', '-'].includes(e.key)) {
+                appendOperator(e.key);
+            } else if (e.key === '*') {
+                appendOperator('×');
+            } else if (e.key === '/') {
+                e.preventDefault();
+                appendOperator('÷');
+            } else if (e.key === '%') {
+                appendOperator('%');
+            } else if (e.key === '.') {
+                appendDecimal();
+            } else if (e.key === 'Enter' || e.key === '=') {
+                calculate();
+            } else if (e.key === 'Backspace') {
+                backspace();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            }
+        });
+    </script>
+</body>
+</html>
